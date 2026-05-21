@@ -1,0 +1,14 @@
+services:
+  shereno-bot:
+    build: .
+    image: shereno-bot:local
+    container_name: shereno-bot
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ./data:/app/data:ro
+      - ./logs:/app/logs
+    command: ["python", "run.py"]
