@@ -54,6 +54,15 @@ cd ~/bale-bot-shereno
 
 ## 3) ساخت فایل تنظیمات
 
+فایل‌های دیتاست را جداگانه روی سرور داخل پوشه `data/` قرار دهید. این فایل‌ها به خاطر حجم و ماهیت runtime داخل Git نگهداری نمی‌شوند:
+
+```text
+data/shereno.csv
+data/poems.csv
+data/train.csv
+data/faals (1).sql
+```
+
 روی سرور:
 
 ```bash

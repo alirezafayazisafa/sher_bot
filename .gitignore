@@ -41,5 +41,7 @@ htmlcov/
 .mypy_cache/
 
 # Data artifacts
+data/*
+!data/.gitkeep
 *.sqlite3
 *.db

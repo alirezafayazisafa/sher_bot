@@ -30,6 +30,15 @@ cp .env.example .env
 python run.py
 ```
 
+فایل‌های دیتاست داخل Git نگهداری نمی‌شوند. برای اجرای واقعی، این فایل‌ها را به صورت جداگانه داخل پوشه `data/` قرار دهید:
+
+```text
+data/shereno.csv
+data/poems.csv
+data/train.csv
+data/faals (1).sql
+```
+
 برای اجرای تلگرام:
 
 ```bash
