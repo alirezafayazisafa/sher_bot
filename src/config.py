@@ -1,5 +1,6 @@
 import os
 from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
@@ -8,6 +9,7 @@ class Config:
     """تنظیمات برنامه"""
     
     BALE_TOKEN = os.getenv('BALE_TOKEN')
+    TELEGRAM_TOKEN = os.getenv('TELEGRAM_TOKEN')
     BASE_DIR = Path(__file__).parent.parent
     DEFAULT_CSV_PATHS = [
         str(BASE_DIR / 'data' / 'shereno.csv'),
@@ -29,6 +31,15 @@ class Config:
     MAX_SEARCH_RESULTS = int(os.getenv('MAX_SEARCH_RESULTS', 1000))
     REQUIRED_CHANNEL_USERNAME = os.getenv('REQUIRED_CHANNEL_USERNAME', '@berkeh_negar')
     REQUIRED_CHANNEL_URL = os.getenv('REQUIRED_CHANNEL_URL', 'http://ble.ir/berkeh_negar')
+    REQUIRED_CHANNEL_LABEL = os.getenv('REQUIRED_CHANNEL_LABEL', 'عضویت در کانال')
+    TELEGRAM_REQUIRED_CHANNEL_USERNAME = os.getenv(
+        'TELEGRAM_REQUIRED_CHANNEL_USERNAME',
+        REQUIRED_CHANNEL_USERNAME,
+    )
+    TELEGRAM_REQUIRED_CHANNEL_URL = os.getenv(
+        'TELEGRAM_REQUIRED_CHANNEL_URL',
+        REQUIRED_CHANNEL_URL,
+    )
     ADMIN_USER_IDS = [
         user_id.strip()
         for user_id in os.getenv('ADMIN_USER_IDS', '').split(',')
@@ -37,8 +48,11 @@ class Config:
     
     @classmethod
     def validate(cls):
-        if not cls.BALE_TOKEN:
-            raise ValueError("❌ BALE_TOKEN تنظیم نشده است")
+        cls.validate_bale()
+        return True
+
+    @classmethod
+    def validate_common(cls):
         if not cls.CSV_PATHS:
             raise ValueError("❌ هیچ مسیر CSV تنظیم نشده است")
         for csv_path in cls.CSV_PATHS:
@@ -54,4 +68,20 @@ class Config:
             raise ValueError("❌ MAX_SEARCH_RESULTS باید عددی بزرگ‌تر از صفر باشد")
         if cls.REQUIRED_CHANNEL_USERNAME and not cls.REQUIRED_CHANNEL_URL:
             raise ValueError("❌ REQUIRED_CHANNEL_URL برای عضویت اجباری تنظیم نشده است")
+        return True
+
+    @classmethod
+    def validate_bale(cls):
+        cls.validate_common()
+        if not cls.BALE_TOKEN:
+            raise ValueError("❌ BALE_TOKEN تنظیم نشده است")
+        return True
+
+    @classmethod
+    def validate_telegram(cls):
+        cls.validate_common()
+        if not cls.TELEGRAM_TOKEN:
+            raise ValueError("❌ TELEGRAM_TOKEN تنظیم نشده است")
+        if cls.TELEGRAM_REQUIRED_CHANNEL_USERNAME and not cls.TELEGRAM_REQUIRED_CHANNEL_URL:
+            raise ValueError("❌ TELEGRAM_REQUIRED_CHANNEL_URL برای عضویت اجباری تلگرام تنظیم نشده است")
         return True

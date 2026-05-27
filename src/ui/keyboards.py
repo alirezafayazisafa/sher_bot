@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from math import ceil
-from typing import Iterable, Optional
+
 from bale import InlineKeyboardButton, InlineKeyboardMarkup, MenuKeyboardButton, MenuKeyboardMarkup
 
 from ..database.models import Poem
@@ -30,7 +31,7 @@ def main_menu_markup() -> MenuKeyboardMarkup:
     )
 
 
-def poem_actions_markup(poem_id: Optional[int], back_callback: Optional[str] = None) -> Optional[InlineKeyboardMarkup]:
+def poem_actions_markup(poem_id: int | None, back_callback: str | None = None) -> InlineKeyboardMarkup | None:
     if poem_id is None:
         return None
 
@@ -47,6 +48,14 @@ def faal_actions_markup() -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup().add(
         InlineKeyboardButton("🔮 فال دیگر", callback_data="faal:random"),
         row=1,
+    )
+
+
+def join_channel_markup(channel_url: str, channel_label: str = "عضویت در کانال") -> InlineKeyboardMarkup:
+    return (
+        InlineKeyboardMarkup()
+        .add(InlineKeyboardButton(channel_label, url=channel_url), row=1)
+        .add(InlineKeyboardButton("✅ بررسی عضویت", callback_data="check_membership"), row=2)
     )
 
 

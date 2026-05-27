@@ -3,8 +3,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent / "src"))
 
-from src.config import Config
 from src.bot import SheranoBot
+from src.config import Config
 from src.utils.logger import Logger
 
 
@@ -12,7 +12,7 @@ def main():
     logger = Logger.get_logger()
     
     try:
-        Config.validate()  # ✅ اصلاح شد: اول validate
+        Config.validate_bale()
         logger.info("✅ تنظیمات با موفقیت بارگذاری شد")
         
         config = Config  # ✅ اصلاح شد: خود کلاس را پاس بده
