@@ -7,12 +7,10 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 COPY requirements.txt .
-RUN apt-get update \
-    && apt-get install -y --no-install-recommends curl \
-    && pip install --upgrade pip \
+RUN pip install --upgrade pip \
     && pip install -r requirements.txt \
     && useradd --create-home --shell /usr/sbin/nologin appuser \
-    && rm -rf /var/lib/apt/lists/*
+    && true
 
 COPY . .
 
