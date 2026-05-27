@@ -116,7 +116,7 @@ class SheranoBot:
             elif text == "❤️ علاقه‌مندی‌ها":
                 await self.favorite_handler.handle(message)
             elif text in {"📊 آمار ربات", "📊 آمار"}:
-                await self.stats_handler.handle(message)
+                await self._handle_admin_stats(message)
             elif text == "ℹ️ راهنما":
                 await self.start_handler.handle(message)
             elif text.startswith('/start') or text.startswith('/help'):
@@ -134,7 +134,7 @@ class SheranoBot:
                 query = text.replace('/poet', '').strip()
                 await self.search_handler.handle_poet_search(message, query)
             elif text.startswith('/stats'):
-                await self.stats_handler.handle(message)
+                await self._handle_admin_stats(message)
             elif text.startswith('/favorite'):
                 poet = text.replace('/favorite', '').strip()
                 await self.favorite_handler.handle(message, poet)
@@ -283,14 +283,13 @@ class SheranoBot:
         await self.poet_handler.handle_book(message, poet_token, book_token, int(page_text))
 
     async def _handle_admin_broadcast(self, message: Message, text: str) -> None:
-        admin_ids = {int(x) for x in (self.config.ADMIN_USER_IDS or []) if str(x).isdigit()}
-        author_id = getattr(message.author, "user_id", None)
-        if not admin_ids:
+        if not self._admin_user_ids():
             await message.reply("⚠️ ADMIN_USER_IDS تنظیم نشده است.")
             return
-        if author_id not in admin_ids:
+        if not self._is_admin(message):
             await message.reply("⚠️ این دستور فقط برای ادمین‌ها فعال است.")
             return
+
         payload = text.replace("/broadcast", "", 1).strip()
         if not payload:
             await message.reply("⚠️ متن پیام را بعد از /broadcast بنویسید.")
@@ -312,6 +311,41 @@ class SheranoBot:
                 self.logger.error(f"خطا در ارسال پیام به {user_id}: {e}")
 
         await message.reply(f"✅ پیام برای {sent} کاربر ارسال شد. ❌ خطا: {failed}")
+
+    async def _handle_admin_stats(self, message: Message) -> None:
+        if not self._admin_user_ids():
+            await message.reply("⚠️ ADMIN_USER_IDS تنظیم نشده است.")
+            return
+        if not self._is_admin(message):
+            await message.reply("⚠️ این بخش فقط برای ادمین‌ها فعال است.")
+            return
+
+        await self.stats_handler.handle(message)
+
+    def _is_admin(self, message: Message) -> bool:
+        admin_ids = self._admin_user_ids()
+        if not admin_ids:
+            self.logger.error("ADMIN_USER_IDS تنظیم نشده است.")
+            return False
+
+        user = getattr(message, "author", None)
+        author_id = getattr(user, "user_id", None) or getattr(user, "id", None)
+        if author_id is None:
+            return False
+
+        try:
+            return int(author_id) in admin_ids
+        except (TypeError, ValueError):
+            return False
+
+    def _admin_user_ids(self) -> set[int]:
+        admin_ids: set[int] = set()
+        for user_id in self.config.ADMIN_USER_IDS or []:
+            try:
+                admin_ids.add(int(str(user_id).strip()))
+            except (TypeError, ValueError):
+                self.logger.error(f"شناسه ادمین نامعتبر است: {user_id}")
+        return admin_ids
 
     def _poem_service_user_ids(self) -> list[int]:
         favorite_handler = self.favorite_handler
