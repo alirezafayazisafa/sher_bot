@@ -65,19 +65,24 @@ nano .env
 
 ```env
 BALE_TOKEN=توکن_بات_بله
+TELEGRAM_TOKEN=توکن_بات_تلگرام_از_BotFather
 CSV_PATHS=data/shereno.csv,data/poems.csv,data/train.csv
 FAAL_SQL_PATH=data/faals (1).sql
 LOG_LEVEL=INFO
 REQUIRED_CHANNEL_USERNAME=@your_channel
 REQUIRED_CHANNEL_URL=https://ble.ir/your_channel
+TELEGRAM_REQUIRED_CHANNEL_USERNAME=@your_telegram_channel
+TELEGRAM_REQUIRED_CHANNEL_URL=https://t.me/your_telegram_channel
 ADMIN_USER_IDS=123456789
 ```
 
-اگر نمی‌خواهید عضویت اجباری کانال فعال باشد، مقدار `REQUIRED_CHANNEL_USERNAME` را خالی بگذارید:
+اگر نمی‌خواهید عضویت اجباری کانال فعال باشد، مقدار کانال‌ها را خالی بگذارید:
 
 ```env
 REQUIRED_CHANNEL_USERNAME=
 REQUIRED_CHANNEL_URL=
+TELEGRAM_REQUIRED_CHANNEL_USERNAME=
+TELEGRAM_REQUIRED_CHANNEL_URL=
 ```
 
 ## 4) اجرای بات
@@ -85,10 +90,11 @@ REQUIRED_CHANNEL_URL=
 ```bash
 docker compose up -d --build
 docker compose ps
-docker compose logs -f shereno-bot
+docker compose logs -f shereno-bale-bot
+docker compose logs -f shereno-telegram-bot
 ```
 
-اگر وضعیت کانتینر `Up` یا `healthy` بود، بات اجرا شده است.
+اگر وضعیت هر دو کانتینر `Up` یا `healthy` بود، بات‌های بله و تلگرام اجرا شده‌اند.
 
 ## 5) همیشه بالا ماندن
 
@@ -123,13 +129,15 @@ docker compose ps
 دیدن لاگ:
 
 ```bash
-docker compose logs -f shereno-bot
+docker compose logs -f shereno-bale-bot
+docker compose logs -f shereno-telegram-bot
 ```
 
 ری‌استارت:
 
 ```bash
-docker compose restart shereno-bot
+docker compose restart shereno-bale-bot
+docker compose restart shereno-telegram-bot
 ```
 
 آپدیت بعد از تغییر کد:
@@ -148,13 +156,14 @@ docker compose down
 اجرای تست داخل کانتینر:
 
 ```bash
-docker compose run --rm shereno-bot python -m pytest
+docker compose run --rm shereno-bale-bot python -m pytest
 ```
 
 ## 7) عیب‌یابی سریع
 
 - `BALE_TOKEN تنظیم نشده است`: فایل `.env` را کامل کنید.
+- `TELEGRAM_TOKEN تنظیم نشده است`: توکن را از BotFather بگیرید و در `.env` بگذارید.
 - `فایل CSV یافت نشد`: مسیرهای `CSV_PATHS` باید داخل پوشه `data` وجود داشته باشند.
 - `فایل فال حافظ یافت نشد`: مقدار `FAAL_SQL_PATH` را با نام واقعی فایل داخل `data` یکی کنید.
-- خطای عضویت کانال: ربات باید در کانال ادمین باشد و `REQUIRED_CHANNEL_USERNAME` درست باشد.
+- خطای عضویت کانال: ربات باید در کانال ادمین باشد و username کانال در `.env` درست باشد.
 - پر شدن لاگ Docker: در Compose محدودیت لاگ `10m` و `3` فایل تنظیم شده است.
