@@ -1,33 +1,160 @@
-# راهنمای استقرار
+# راهنمای استقرار Docker
 
-## اجرای سریع با Docker
+این پروژه آماده اجرای Docker است. کانتینر با `restart: unless-stopped` اجرا می‌شود؛ یعنی بعد از کرش برنامه یا ری‌استارت سرور دوباره بالا می‌آید، مگر اینکه خودتان متوقفش کنید.
+
+> نکته امنیتی: رمز سرور، توکن بات و فایل `.env` را در چت یا Git نفرستید. این مقادیر را فقط مستقیم روی سرور وارد کنید.
+
+## 1) آماده‌سازی سرور Ubuntu
+
+روی سرور با SSH وارد شوید:
+
+```bash
+ssh USER@SERVER_IP
+```
+
+اگر Docker نصب نیست:
+
+```bash
+sudo apt update
+sudo apt install -y ca-certificates curl gnupg git
+sudo install -m 0755 -d /etc/apt/keyrings
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release && echo "$VERSION_CODENAME") stable" | sudo tee /etc/apt/sources.list.d/docker.list > /dev/null
+sudo apt update
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+sudo systemctl enable --now docker
+```
+
+برای اجرای Docker بدون `sudo`:
+
+```bash
+sudo usermod -aG docker $USER
+exit
+```
+
+بعد دوباره SSH بزنید.
+
+## 2) انتقال پروژه به سرور
+
+روش پیشنهادی با Git:
+
+```bash
+git clone YOUR_REPO_URL bale-bot-shereno
+cd bale-bot-shereno
+```
+
+اگر ریپو خصوصی است یا هنوز push نشده، می‌توانید از سیستم خودتان آپلود کنید:
+
+```bash
+rsync -av --exclude .git --exclude .env ./ USER@SERVER_IP:~/bale-bot-shereno/
+ssh USER@SERVER_IP
+cd ~/bale-bot-shereno
+```
+
+## 3) ساخت فایل تنظیمات
+
+روی سرور:
 
 ```bash
 cp .env.example .env
-docker compose up -d --build
+nano .env
 ```
 
-## متغیرهای ضروری
+حداقل این‌ها را تنظیم کنید:
 
-- `BALE_TOKEN`: توکن ربات بله
-- `CSV_PATHS`: مسیر فایل‌های دیتاست شعر، جداشده با کاما
-- `FAAL_SQL_PATH`: مسیر dump فال حافظ
-- `REQUIRED_CHANNEL_USERNAME`: کانال اجباری برای عضویت
+```env
+BALE_TOKEN=توکن_بات_بله
+CSV_PATHS=data/shereno.csv,data/poems.csv,data/train.csv
+FAAL_SQL_PATH=data/faals (1).sql
+LOG_LEVEL=INFO
+REQUIRED_CHANNEL_USERNAME=@your_channel
+REQUIRED_CHANNEL_URL=https://ble.ir/your_channel
+ADMIN_USER_IDS=123456789
+```
 
-## عملیات روزانه
+اگر نمی‌خواهید عضویت اجباری کانال فعال باشد، مقدار `REQUIRED_CHANNEL_USERNAME` را خالی بگذارید:
+
+```env
+REQUIRED_CHANNEL_USERNAME=
+REQUIRED_CHANNEL_URL=
+```
+
+## 4) اجرای بات
+
+```bash
+docker compose up -d --build
+docker compose ps
+docker compose logs -f shereno-bot
+```
+
+اگر وضعیت کانتینر `Up` یا `healthy` بود، بات اجرا شده است.
+
+## 5) همیشه بالا ماندن
+
+در `docker-compose.yml` این تنظیم فعال است:
+
+```yaml
+restart: unless-stopped
+```
+
+برای اطمینان از بالا آمدن Docker بعد از ری‌استارت سرور:
+
+```bash
+sudo systemctl is-enabled docker
+sudo systemctl status docker
+```
+
+تست ری‌استارت:
+
+```bash
+sudo reboot
+```
+
+بعد از برگشت سرور:
+
+```bash
+cd ~/bale-bot-shereno
+docker compose ps
+```
+
+## 6) دستورات روزمره
+
+دیدن لاگ:
 
 ```bash
 docker compose logs -f shereno-bot
+```
+
+ری‌استارت:
+
+```bash
 docker compose restart shereno-bot
+```
+
+آپدیت بعد از تغییر کد:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+توقف:
+
+```bash
 docker compose down
 ```
 
-## توسعه محلی
+اجرای تست داخل کانتینر:
 
 ```bash
-python -m venv .venv
-source .venv/bin/activate
-make install-dev
-make test
-python run.py
+docker compose run --rm shereno-bot python -m pytest
 ```
+
+## 7) عیب‌یابی سریع
+
+- `BALE_TOKEN تنظیم نشده است`: فایل `.env` را کامل کنید.
+- `فایل CSV یافت نشد`: مسیرهای `CSV_PATHS` باید داخل پوشه `data` وجود داشته باشند.
+- `فایل فال حافظ یافت نشد`: مقدار `FAAL_SQL_PATH` را با نام واقعی فایل داخل `data` یکی کنید.
+- خطای عضویت کانال: ربات باید در کانال ادمین باشد و `REQUIRED_CHANNEL_USERNAME` درست باشد.
+- پر شدن لاگ Docker: در Compose محدودیت لاگ `10m` و `3` فایل تنظیم شده است.
